@@ -78,7 +78,7 @@ public final class NpcPackets {
             Class<?> setEntityDataClass = Class.forName("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket");
 
             entityTypeClass = Class.forName("net.minecraft.world.entity.EntityType");
-            entityTypePlayer = staticField(entityTypeClass, "PLAYER");
+            entityTypePlayer = findPlayerEntityType(entityTypeClass);
 
             vec3Ctor = Class.forName("net.minecraft.world.phys.Vec3").getConstructor(double.class, double.class, double.class);
             addEntityCtor = findAddEntityCtor(addEntityClass, entityTypeClass, vec3Ctor.getDeclaringClass());
@@ -216,10 +216,28 @@ public final class NpcPackets {
         return null;
     }
 
-    private static Object findSkinLayersAccessor(Class<?> playerClass) {
+    static Object findPlayerEntityType(Class<?> entityTypeClass, Class<?> entityTypesClass) throws Exception {
+        try {
+            return staticField(entityTypeClass, "PLAYER");
+        } catch (ReflectiveOperationException primary) {
+            return staticField(entityTypesClass, "PLAYER");
+        }
+    }
+
+    private static Object findPlayerEntityType(Class<?> entityTypeClass) throws Exception {
+        try {
+            return staticField(entityTypeClass, "PLAYER");
+        } catch (ReflectiveOperationException primary) {
+            return staticField(Class.forName("net.minecraft.world.entity.EntityTypes"), "PLAYER");
+        }
+    }
+
+    static Object findSkinLayersAccessor(Class<?> playerClass) {
         for (String name : List.of("DATA_PLAYER_MODE_CUSTOMISATION", "DATA_PLAYER_MODE_CUSTOMIZATION", "DATA_PLAYER_MODEL_CUSTOMISATION")) {
             try {
-                return staticField(playerClass, name);
+                Field field = locate(playerClass, name);
+                field.setAccessible(true);
+                return field.get(null);
             } catch (Exception ignored) {
             }
         }

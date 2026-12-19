@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="hero-banner.png" alt="VelocityNavigator health-aware lobby routing banner">
+  <img src="banner.webp" alt="VelocityNavigator health-aware lobby routing banner">
 </p>
 
 # VelocityNavigator
 
-> **4.6.0** · Velocity 3.4.x, 3.5.x, and 4.0.0 · Java 17/21/25 depending on Velocity version · Feature-dependent Paper/Spigot/Folia bridge
+> **4.6.1** · Velocity 3.4.x, 3.5.x, and 4.0.0–4.4.1 · Java 17/21/25 depending on Velocity version · Feature-dependent Paper/Purpur/Spigot/Folia bridge
 
 VelocityNavigator stops one lobby from taking every player when it appears first in Velocity's `try` list. It chooses a healthy, suitable lobby for initial joins and lobby commands, and gives you controls for maintenance and larger networks.
 
@@ -69,10 +69,10 @@ Make sure those names already exist in Velocity's `velocity.toml`, then run `/vn
 
 | Part | Requirement |
 |---|---|
-| Proxy | Velocity 3.4.x, Velocity 3.5.x, or Velocity 4.0.0 (same JAR) |
-| Java | 17 for Velocity 3.4.x, 21 for Velocity 3.5.x, or 25 for Velocity 4.0.0 |
+| Proxy | Velocity 3.4.x, Velocity 3.5.x, or Velocity 4.0.0–4.4.1 (same JAR) |
+| Java | 17 for Velocity 3.4.x, 21 for Velocity 3.5.x, or 25 for Velocity 4.x |
 | Minecraft | Any version supported by your Velocity build |
-| Backend features | Paper, Spigot, or Folia 1.16.5–26.3+ with the JAR installed |
+| Backend features | Paper/Purpur/Spigot 1.16.5–26.4.1, or Folia 1.20.x–26.3 with the JAR installed |
 | Native Bedrock form | Geyser and Floodgate |
 | Database storage | SQLite (bundled), MySQL 5.7+, MariaDB 10.3+, PostgreSQL 12+ |
 | GeoIP routing | MaxMind GeoLite2 database (free) or IP-API HTTP fallback |

@@ -53,4 +53,4 @@
 - [FAQ](FAQ)
 
 ---
-*VelocityNavigator 4.6.0*
+*VelocityNavigator 4.6.1*

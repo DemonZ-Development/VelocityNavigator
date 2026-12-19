@@ -75,7 +75,7 @@ public final class VelocityNavigatorBridge extends JavaPlugin implements PluginM
     private BackendNPCManager npcManager;
     private Object proximityTaskHandle;
     private Object viewerTaskHandle;
-    private BackendHalloweenEasterEgg halloweenEasterEgg;
+    private BackendSeasonalFestivals seasonalFestivals;
 
     @Override
     public void onEnable() {
@@ -108,10 +108,10 @@ public final class VelocityNavigatorBridge extends JavaPlugin implements PluginM
             getLogger().info("[Folia] Folia detected — using region scheduler for all tasks.");
         }
         getLogger().info("VelocityNavigator universal JAR is running in BACKEND GUI BRIDGE mode.");
-        if (halloweenEasterEgg == null) {
-            halloweenEasterEgg = new BackendHalloweenEasterEgg(this);
+        if (seasonalFestivals == null) {
+            seasonalFestivals = new BackendSeasonalFestivals(this);
         }
-        halloweenEasterEgg.start();
+        seasonalFestivals.start();
     }
 
     private void registerPlaceholderAPI() {
@@ -127,8 +127,8 @@ public final class VelocityNavigatorBridge extends JavaPlugin implements PluginM
 
     @Override
     public void onDisable() {
-        if (halloweenEasterEgg != null) {
-            halloweenEasterEgg.stop();
+        if (seasonalFestivals != null) {
+            seasonalFestivals.stop();
         }
         if (!active) return;
         if (updateChecker != null) {
@@ -280,7 +280,7 @@ public final class VelocityNavigatorBridge extends JavaPlugin implements PluginM
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         if (!active) return;
-        if (halloweenEasterEgg != null) halloweenEasterEgg.onPlayerJoin(event.getPlayer());
+        if (seasonalFestivals != null) seasonalFestivals.onPlayerJoin(event.getPlayer());
         FoliaSchedulerCompat.runTaskLater(this, event.getPlayer(), () -> {
             if (event.getPlayer().isOnline()) {
                 try {
@@ -422,7 +422,9 @@ public final class VelocityNavigatorBridge extends JavaPlugin implements PluginM
     private void configureUpdateChecker() {
         if (!getConfig().getBoolean("update_check_enabled", true)) return;
         int intervalMinutes = Math.max(30, getConfig().getInt("update_check_interval_minutes", 120));
-        updateChecker = new BackendUpdateChecker(getLogger(), getDescription().getVersion());
+        updateChecker = new BackendUpdateChecker(getLogger(), getDescription().getVersion(),
+                BackendUpdateChecker.platformFor(getServer().getName(), FoliaSchedulerCompat.isFolia()),
+                getConfig().getString("update_check_channel", "release"));
         updateChecker.schedulePeriodicCheck(intervalMinutes);
     }
 

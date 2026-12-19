@@ -54,6 +54,7 @@ public final class ServerHealthService {
     private final ConcurrentMap<String, Long> latencies = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, String> backendStates = new ConcurrentHashMap<>();
     private volatile AdvancedConfig.BackendStates backendStateSettings = AdvancedConfig.defaults().backendStates();
+    private static final int OFFLINE_CACHE_MAX_SECONDS = 5;
     private static final Pattern STATE_MARKER = Pattern.compile("\\[STATE:([A-Za-z0-9_-]+)]", Pattern.CASE_INSENSITIVE);
 
     public Map<String, Long> getLatencies() {
@@ -64,7 +65,7 @@ public final class ServerHealthService {
         this(server, logger, Clock.systemUTC());
     }
 
-    ServerHealthService(ProxyServer server, Logger logger, Clock clock) {
+    public ServerHealthService(ProxyServer server, Logger logger, Clock clock) {
         this.server = server;
         this.logger = logger;
         this.clock = clock;
@@ -184,9 +185,18 @@ public final class ServerHealthService {
             return CompletableFuture.completedFuture(new ServerHealthStatus(normalized, true, true, false, now, players));
         }
 
-        HealthCheckCache.Entry cachedEntry = cache.getIfFresh(normalized, now, Duration.ofSeconds(settings.cacheSeconds()));
-        if (cachedEntry != null) {
-            return CompletableFuture.completedFuture(new ServerHealthStatus(normalized, true, cachedEntry.online(), true, cachedEntry.checkedAt(), players));
+        HealthCheckCache.Entry existing = cache.getCached(normalized);
+        if (existing != null) {
+            boolean staleOfflineWithPlayers = !existing.online() && players > 0;
+            if (!staleOfflineWithPlayers) {
+                int ttlSeconds = existing.online()
+                        ? settings.cacheSeconds()
+                        : Math.min(settings.cacheSeconds(), OFFLINE_CACHE_MAX_SECONDS);
+                HealthCheckCache.Entry cachedEntry = cache.getIfFresh(normalized, now, Duration.ofSeconds(ttlSeconds));
+                if (cachedEntry != null) {
+                    return CompletableFuture.completedFuture(new ServerHealthStatus(normalized, true, cachedEntry.online(), true, cachedEntry.checkedAt(), players));
+                }
+            }
         }
 
         long startTime = System.currentTimeMillis();
@@ -230,9 +240,9 @@ public final class ServerHealthService {
                         return new ServerHealthStatus(name, true, false, false, checkedAt, registeredServer.getPlayersConnected().size());
                     });
 
-            pingFuture.whenComplete((result, error) -> activePings.remove(name, new PingTask(headFuture, pingFuture)));
             return new PingTask(headFuture, pingFuture);
         });
+        task.wrapped().whenComplete((result, error) -> activePings.remove(normalized, task));
         return task.wrapped();
     }
 

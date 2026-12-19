@@ -8,6 +8,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -18,6 +20,11 @@ public final class ModrinthClient {
     public static final String DOWNLOAD_URL = "https://modrinth.com/plugin/velocitynavigator";
 
     private ModrinthClient() {
+    }
+
+    public static String versionUrl(String loader) {
+        String encodedLoader = URLEncoder.encode("[\"" + (loader == null ? "" : loader) + "\"]", StandardCharsets.UTF_8);
+        return API_URL + "?loaders=" + encodedLoader;
     }
 
     public enum VersionType {

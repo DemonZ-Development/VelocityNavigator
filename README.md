@@ -1,14 +1,14 @@
 # VelocityNavigator
 
-![VelocityNavigator](https://raw.githubusercontent.com/DemonZ-Development/VelocityNavigator/main/assets/hero-banner.png)
+[![VelocityNavigator](https://raw.githubusercontent.com/DemonZ-Development/VelocityNavigator/main/assets/banner.webp)](https://demonz.org)
 
 Lobby routing for Velocity that checks whether a server is actually up before sending anyone to it.
 
-When a player joins or runs `/lobby`, VelocityNavigator looks at what's responding, how full each lobby is, whether you've flagged it for maintenance or drain, and optionally where the player is connecting from. Then it picks one. If you want to know why it picked what it did, `/vn debug player <name>` prints the whole trace: which servers were candidates, what filtered them out, and how the winner scored.
+When a player joins or runs `/lobby`, VelocityNavigator looks at what's responding, how full each lobby is, whether you've flagged it for maintenance or drain, and optionally where the player is connecting from. Then it picks one. If you want to know why it picked what it did, `/vn debug player <name>` prints the whole trace: which servers were candidates, what filtered them out, and how the winner scored. `/vn doctor` checks selector mode, configured vs. registered lobby names, and backend bridge detection for `/lobby menu`.
 
 The same jar also runs on Paper, Spigot and Folia. Drop it in a backend's `plugins/` folder and you get NPCs, inventory menus and PlaceholderAPI values there too. There's no separate bridge plugin to install.
 
-**Most networks will use about a third of what's in here.** Routing and the selector menus are the core. Parties, queues, the login system, the web dashboard and Redis clustering are all off by default and can stay that way.
+**Most networks will use about a third of what's in here.** Routing, selector menus, parties, and queues are ready out of the box. Authentication, geo-routing, the web dashboard, Prometheus export, and Redis sync are off by default.
 
 ---
 
@@ -18,8 +18,8 @@ Set `selection_mode` in `navigator.toml`:
 
 | Mode | What it does | Reach for it when |
 |---|---|---|
-| `power_of_two` | Picks two lobbies at random, sends the player to whichever has fewer people | Default. Good general answer, no global locking, no herd effect |
-| `least_players` | Always the emptiest lobby | You want load as flat as possible |
+| `power_of_two` | Picks two lobbies at random, sends the player to whichever has fewer people | Good general answer, no global locking, no herd effect |
+| `least_players` | Always the emptiest lobby | Default. Keeps load as flat as possible |
 | `least_connections` | Fewest connections currently in flight | Join rushes after a restart, or when a video drops |
 | `weighted_round_robin` | Proportional to weights you assign | Mixed hardware. Give the 64 GB box 3x the weight of the 8 GB VPS |
 | `consistent_hash` | Ketama ring with virtual nodes, so a UUID lands on the same lobby every time | You want placement to be predictable, and only a slice of players to move when a server joins or leaves the pool |
@@ -64,7 +64,7 @@ Four front-ends, one config. You define `display_name`, `description`, `menu_ord
 
 Copy the same jar onto Paper, Spigot or Folia and you get:
 
-**Packet NPCs.** No NMS, no Citizens, no version-locked code. Works from 1.16.5 through 26.3 and on Folia. Skins by username or raw Mojang texture properties. Click actions can connect to a server, open a menu, or run a command on either side. Managed in-game:
+**Packet NPCs.** No NMS, no Citizens, no version-locked code. Works from 1.16.5 through 26.4.1 on Paper/Purpur/Spigot and through 26.3 on Folia. Skins by username or raw Mojang texture properties. Click actions can connect to a server, open a menu, or run a command on either side. Managed in-game:
 
 ```
 /vn npc create <id> <name>
@@ -119,13 +119,13 @@ JSON files, SQLite, MySQL/MariaDB (HikariCP pooling, automatic schema migrations
 
 ## Setup
 
-1. Put `VelocityNavigator-4.6.0.jar` in your Velocity `plugins/` folder.
+1. Put `VelocityNavigator-4.6.1.jar` in your Velocity `plugins/` folder.
 2. Start the proxy once to generate configs, then stop it.
 3. Open `plugins/velocitynavigator/navigator.toml` and list your lobbies. Names must match `velocity.toml`:
 
 ```toml
 [routing]
-selection_mode = "power_of_two"
+selection_mode = "least_players"
 balance_initial_join = true
 default_lobbies = ["lobby-1", "lobby-2", "lobby-3"]
 
@@ -152,6 +152,7 @@ If you want NPCs, YAML menus or the Java selector on your backends, copy the sam
 | `/lobby`, `/hub` | configurable | Route to the best available lobby |
 | `/lobby menu` | configurable | Open the server selector |
 | `/party` | configurable | Party management |
+| `/vn doctor` | `velocitynavigator.admin` | Check selector mode, lobbies, and backend bridge detection |
 | `/vn health` | `velocitynavigator.admin` | Proxy diagnostics and circuit overview |
 | `/vn servers` | `velocitynavigator.admin` | Health, capacity, drain and circuit state per server |
 | `/vn debug player <player>` | `velocitynavigator.admin` | Explain a routing decision |
@@ -165,9 +166,9 @@ If you want NPCs, YAML menus or the Java selector on your backends, copy the sam
 
 ## Compatibility
 
-**Proxy:** Velocity 3.4.x (Java 17+), 3.5.x (Java 21+), 4.0.0 (Java 25)
+**Proxy:** Velocity 3.4.x (Java 17+), 3.5.x (Java 21+), 4.0.0–4.4.1 (Java 25)
 
-**Backend (optional):** Paper, Spigot and Folia, 1.16.5 through 26.3
+**Backend (optional):** Paper, Purpur, and Spigot 1.16.5 through 26.4.1, and Folia 1.20.x through 26.3 (26.4/26.4.1 backends run on Java 25; the plugin stays Java 17 bytecode and runs unchanged)
 
 **Works with:** GeyserMC + Floodgate, PlaceholderAPI, GeoRestrict, MaxMind GeoLite2, Prometheus, Grafana
 

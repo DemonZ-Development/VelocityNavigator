@@ -16,7 +16,7 @@ You do not need the bridge for a proxy-only setup or for the clickable chat sele
 
 The backend should appear as available after a player joins it. If it does not, check both consoles for plugin-channel or startup errors.
 
-The bridge supports Paper, Spigot, and Folia 1.16.5 through 26.3+ and requires Java 17 or newer. It does not use version-specific NMS.
+The bridge supports Paper, Purpur, and Spigot 1.16.5 through 26.4.1, and Folia 1.20.x through 26.3. It requires Java 17 or newer (26.4/26.4.1 servers run on Java 25) and does not use version-specific NMS.
 
 ## Default backend config
 
@@ -38,6 +38,7 @@ npc_look_interval_ticks: 20
 bstats_enabled: true
 update_check_enabled: true
 update_check_interval_minutes: 120
+update_check_channel: release
 dialog:
   previous: Previous
   next: Next
@@ -47,7 +48,7 @@ dialog:
 
 | Key | What it controls |
 |---|---|
-| `config_version` | Backend configuration format version (`3` in VelocityNavigator 4.6.0) |
+| `config_version` | Backend configuration format version (`3` in VelocityNavigator 4.6.1) |
 | `enabled` | Enables the backend plugin |
 | `java_ui` | Default for backend YAML menus: `auto` or `dialog` prefers native Java dialogs; `inventory` forces chests. Per-menu `ui` overrides this. |
 | `inventory_menu_enabled` | Allows the proxy to open its Java inventory selector |
@@ -61,6 +62,7 @@ dialog:
 | `npc_look_interval_ticks` | Delay between NPC head-tracking checks |
 | `update_check_enabled` | Enables backend DemonZ and Modrinth update checking |
 | `update_check_interval_minutes` | Delay between update checks, with a minimum of 30 |
+| `update_check_channel` | Release channel for backend update checks (`release`, `beta`, or `alpha`) |
 | `dialog.previous` | Default label for native dialog previous page button |
 | `dialog.next` | Default label for native dialog next page button |
 | `dialog.refresh` | Default label for native dialog refresh button |

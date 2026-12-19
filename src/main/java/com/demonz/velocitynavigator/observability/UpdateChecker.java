@@ -80,13 +80,13 @@ public final class UpdateChecker {
         }
 
         HttpRequest demonzRequest = HttpRequest.newBuilder()
-                .uri(URI.create(DemonzClient.UPDATES_URL))
+                .uri(URI.create(DemonzClient.updatesUrl(currentVersion, "velocity", settings.channel().configValue())))
                 .header("User-Agent", DemonzClient.userAgent(currentVersion, false))
                 .GET()
                 .build();
 
         HttpRequest modrinthRequest = HttpRequest.newBuilder()
-                .uri(URI.create(ModrinthClient.API_URL))
+                .uri(URI.create(ModrinthClient.versionUrl("velocity")))
                 .header("User-Agent", ModrinthClient.userAgent(currentVersion, false))
                 .GET()
                 .build();

@@ -69,6 +69,7 @@ All `/vn` and `/velocitynavigator` commands require `velocitynavigator.admin`.
 |---|---|
 | `/vn status` | Version, routing mode, configured features, circuit summary, drains, and routing distribution |
 | `/vn health` | Aggregate cache, circuit, affinity, party, queue, Redis, backend-state, maintenance, and managed-lobby diagnostics |
+| `/vn doctor` | Reports selector mode, `fallback_to_chat`, configured vs. registered lobby names, and per-lobby backend bridge detection for `/lobby menu` |
 | `/vn servers [page]` | Per-lobby online state, players, capacity, drain, and circuit state |
 | `/vn debug player <name>` | Previews the route the named online player would receive |
 | `/vn debug server <name>` | Inspects one registered server's health and circuit information |

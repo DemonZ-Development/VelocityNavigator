@@ -6,7 +6,7 @@ VelocityNavigator includes a native NPC server selector engine that runs on **Pa
 
 The renderer is picked automatically at startup:
 
-- **Native Mannequin NPCs** (Paper 26.2 / 26.3+ runtimes): uses native Paper Mannequin entities with `ResolvableProfile` skins, living equipment, and Folia region safety. The backend log confirms this mode with `native mannequin renderer active`.
+- **Native Mannequin NPCs** (Paper 26.2+ runtimes, including 26.4): uses native Paper Mannequin entities with `ResolvableProfile` skins, living equipment, and Folia region safety. The backend log confirms this mode with `native mannequin renderer active`. On non-Paper backends without mannequin entities, packet NPCs resolve the player entity type from either `EntityType.PLAYER` or the 26.4+ `EntityTypes.PLAYER` holder.
 - **Player-model NPCs** (Mojang-mapped Paper 1.20.5+ through 1.21.x / 26.x runtimes, including Folia): the backend sends fake-player spawn packets, so every player sees a real player model with a working skin, held items, and a full-size click hitbox — no armor stands involved. Clicks are captured through a small Netty pipeline handler and validated against the player's current view and interaction range. The backend log confirms this mode with `player-model renderer active`.
 - **Armor stand NPCs** (older or versioned CraftBukkit/Spigot runtimes): an arms-free, base-plate-free armor stand wearing the resolved player head plus an Interaction entity hitbox. The log says `armor stand renderer active`.
 

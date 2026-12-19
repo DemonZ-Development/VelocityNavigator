@@ -176,8 +176,8 @@ public final class LanguageBundle {
         strings.put("menus.chat.tooltip", "<white><bold>{server}</bold></white>\n<gray>Status:</gray> {status_color}{status}\n<gray>Players:</gray> <white>{players}/{max_players}</white>\n<gray>Ping:</gray> <white>{ping}ms</white>");
         strings.put("menus.inventory.title", "<aqua><bold>Main Lobby Selector</bold></aqua>");
         strings.put("menus.inventory.item_name", "<aqua><bold>{server}</bold></aqua>");
-        strings.put("menus.inventory.bridge_unavailable", "<yellow>The inventory selector is unavailable on this server; showing the chat selector instead.</yellow>");
-        strings.put("menus.inventory.bridge_required", "<red>The inventory selector bridge is not installed on this backend server.</red>");
+        strings.put("menus.inventory.bridge_unavailable", "<yellow>The chest/dialog selector needs VelocityNavigator installed on this lobby backend, so here is the chat selector instead. Install the same JAR in that backend's plugins/ folder for chest/dialog menus, or run /vn doctor.</yellow>");
+        strings.put("menus.inventory.bridge_required", "<red>No menu was shown: the chest/dialog selector needs VelocityNavigator installed on this lobby backend and fallback_to_chat is off. Install the same JAR in that backend's plugins/ folder, or set routing.java_menu.fallback_to_chat = true in navigator.toml.</red>");
         strings.put("menus.inventory.previous", "<yellow>Previous Page</yellow>");
         strings.put("menus.inventory.next", "<yellow>Next Page</yellow>");
         strings.put("menus.inventory.refresh", "<aqua>Refresh</aqua>");

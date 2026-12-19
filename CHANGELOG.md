@@ -3,6 +3,31 @@
 This file documents all notable changes to VelocityNavigator.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.6.1] - 2026-12-19
+
+### Fixed
+
+- `/lobby menu` on proxy-only installs no longer fails silently when the player's current backend lacks the VelocityNavigator JAR. Bridge presence is detected from the backend handshake/capabilities exchange, and when no bridge is present the chat selector opens immediately with a one-time-per-session hint instead of sending an inventory plugin message the backend drops.
+- Opening the lobby menu (including Bedrock selector forms and fallback paths) no longer consumes the `/lobby` transfer cooldown.
+- `/vn doctor` now accurately warns when `fallback_to_chat = false` or when no lobbies are configured, and notes when `java_menu.type = "chat"` needs no backend bridge.
+- Bridge-fallback hints persist across server switches until disconnect, and backend capability lookups ignore server-name case differences.
+- Backend seasonal festival greetings match proxy behavior: countdowns log to console only, festival-day greetings reach operators and `velocitynavigator.admin` holders in the festival's colour, and players no longer receive countdown spam every six hours.
+- `SemanticVersion` now compares prerelease numbers (`alpha.1 < alpha.2`, `beta.2 < beta.10`, `rc.1 < rc.2`) and ranks `SNAPSHOT`, `dev`, `nightly`, and `pre` tags below stable releases.
+- `BackendUpdateChecker` now reads responses as UTF-8, enforces HTTPS across redirects with a strict 5-hop cap, tracks 429 backoff separately for DemonZ and Modrinth, matches proxy `alpha` channel handling, and reuses the scheduled executor when active.
+- `NpcPackets` narrows the `EntityType.PLAYER` / `EntityTypes.PLAYER` fallback catch to `ReflectiveOperationException`.
+- `BackendUpdateChecker` drops the duplicate `[VelocityNavigator]` log prefix already added by Bukkit's plugin logger.
+- `FestivalCalendar` and `BackendSeasonalFestivals` omit ANSI escape sequences on Spigot/CraftBukkit loggers so `logs/latest.log` stays clean while Paper, Purpur, Folia, and Velocity keep coloured output.
+- `ServerHealthService` caps offline cache TTL at 5 seconds, bypasses stale offline cache entries when a player is already connected to that backend, and removes `activePings` entries after `computeIfAbsent` inserts them so fast/synchronous failed pings can never stick offline in `activePings`.
+- Updated `menus.inventory.bridge_unavailable` and `menus.inventory.bridge_required` across all 14 non-English language packs to include `/vn doctor` and `fallback_to_chat = true` guidance.
+
+### Added
+
+- Tab completion for `/lobby`: `menu`, plus configured lobby names after `connect`.
+- `/vn doctor`: reports routing/selector mode, configured lobbies vs. names registered in `velocity.toml`, and per-lobby backend bridge detection, with the exact reason `/lobby menu` uses the chat selector or fails on a backend.
+- Seasonal festivals generalized from the Halloween-only easter egg: New Year, Valentine's Day, Easter (computed yearly), Halloween, and Christmas each log a coloured console countdown starting 30 days before the festival (nearest festival wins on overlap), repeating yearly. On the festival day, admins joining the proxy (or operators and `velocitynavigator.admin` holders joining a backend) receive a coloured greeting with the festival emoji on every join. Startup closes with a coloured banner and Discord invite.
+- Update checks pass loader/platform and channel context to both update sources (DemonZ `current_version`/`platform`/`channel`, Modrinth loader filter) on proxy and backend; the backend channel is configurable via `update_check_channel` in `config.yml`.
+- Minecraft 26.4 and 26.4.1 support (protocols 778/779): verified live on Paper 26.4 and 26.4.1, Purpur 26.4 and 26.4.1, Spigot 26.4.1, Velocity 3.5.1 and 4.4.1, and Folia 26.3. Native mannequin NPCs activate, backend menus/dialog/bridge paths work unchanged, packet NPCs resolve `EntityTypes.PLAYER` when `EntityType.PLAYER` is absent, and the skin-layer accessor walks the class hierarchy (`Avatar`).
+
 ## [4.6.0] - 2026-10-18
 
 ### Added

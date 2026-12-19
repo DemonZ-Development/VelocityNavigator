@@ -114,6 +114,12 @@ jobs:
           name: VelocityNavigator-${{ needs.build.outputs.version }}
           path: release-artifacts
 
+      - name: Generate Checksums
+        shell: bash
+        run: |
+          cd release-artifacts
+          sha256sum VelocityNavigator-*.jar > sha256sums.txt
+
       - name: Extract Release Notes
         run: |
           awk '/^## \[/{if (p) exit; p=1; print; next} p' CHANGELOG.md > release_notes.md
@@ -124,6 +130,8 @@ jobs:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.build.outputs.version) }}
           name: VelocityNavigator ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.build.outputs.version) }}
           body_path: release_notes.md
-          files: release-artifacts/VelocityNavigator-*.jar
+          files: |
+            release-artifacts/VelocityNavigator-*.jar
+            release-artifacts/sha256sums.txt
           draft: false
           prerelease: ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) || contains(github.ref, '-alpha') || contains(github.ref, '-beta') || contains(github.ref, '-rc') }}

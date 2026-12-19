@@ -22,17 +22,20 @@ import java.util.regex.Pattern;
 public final class SemanticVersion implements Comparable<SemanticVersion> {
 
     private static final Pattern VERSION_PATTERN = Pattern.compile("^(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(.*)?$");
+    private static final Pattern PRERELEASE_NUMBER_PATTERN = Pattern.compile("(?:alpha|beta|rc|pre|snapshot|dev|nightly)[._-]?(\\d+)");
 
     private final int major;
     private final int minor;
     private final int patch;
     private final Qualifier qualifier;
+    private final int prereleaseNumber;
 
-    private SemanticVersion(int major, int minor, int patch, Qualifier qualifier) {
+    private SemanticVersion(int major, int minor, int patch, Qualifier qualifier, int prereleaseNumber) {
         this.major = major;
         this.minor = minor;
         this.patch = patch;
         this.qualifier = qualifier;
+        this.prereleaseNumber = prereleaseNumber;
     }
 
     public static SemanticVersion parse(String raw) {
@@ -40,16 +43,22 @@ public final class SemanticVersion implements Comparable<SemanticVersion> {
         if (input.startsWith("v") || input.startsWith("V")) {
             input = input.substring(1).trim();
         }
+        int buildSeparator = input.indexOf('+');
+        if (buildSeparator >= 0) {
+            input = input.substring(0, buildSeparator).trim();
+        }
         Matcher matcher = VERSION_PATTERN.matcher(input);
         if (!matcher.matches()) {
-            return new SemanticVersion(0, 0, 0, Qualifier.ALPHA);
+            return new SemanticVersion(0, 0, 0, Qualifier.ALPHA, 0);
         }
 
         int major = parsePart(matcher.group(1));
         int minor = parsePart(matcher.group(2));
         int patch = parsePart(matcher.group(3));
         String suffix = matcher.group(4) == null ? "" : matcher.group(4).trim();
-        return new SemanticVersion(major, minor, patch, Qualifier.fromSuffix(suffix));
+        Qualifier qualifier = Qualifier.fromSuffix(suffix);
+        int prereleaseNumber = qualifier == Qualifier.RELEASE ? 0 : parsePrereleaseNumber(suffix);
+        return new SemanticVersion(major, minor, patch, qualifier, prereleaseNumber);
     }
 
     public boolean isPrerelease() {
@@ -70,7 +79,11 @@ public final class SemanticVersion implements Comparable<SemanticVersion> {
         if (patchCompare != 0) {
             return patchCompare;
         }
-        return Integer.compare(qualifier.rank, other.qualifier.rank);
+        int qualifierCompare = Integer.compare(qualifier.rank, other.qualifier.rank);
+        if (qualifierCompare != 0) {
+            return qualifierCompare;
+        }
+        return Integer.compare(prereleaseNumber, other.prereleaseNumber);
     }
 
     private static int parsePart(String raw) {
@@ -82,6 +95,17 @@ public final class SemanticVersion implements Comparable<SemanticVersion> {
         } catch (NumberFormatException e) {
             return Integer.MAX_VALUE;
         }
+    }
+
+    private static int parsePrereleaseNumber(String suffix) {
+        if (suffix == null || suffix.isBlank()) {
+            return 0;
+        }
+        Matcher matcher = PRERELEASE_NUMBER_PATTERN.matcher(suffix.toLowerCase(Locale.ROOT));
+        if (matcher.find()) {
+            return parsePart(matcher.group(1));
+        }
+        return 0;
     }
 
     private enum Qualifier {
@@ -102,10 +126,10 @@ public final class SemanticVersion implements Comparable<SemanticVersion> {
                 return RELEASE;
             }
             String normalized = suffix.toLowerCase(Locale.ROOT);
-            if (normalized.contains("alpha")) {
+            if (normalized.contains("alpha") || normalized.contains("snapshot") || normalized.contains("dev") || normalized.contains("nightly")) {
                 return ALPHA;
             }
-            if (normalized.contains("beta")) {
+            if (normalized.contains("beta") || normalized.matches(".*(?:^|[-_.])pre\\d*.*")) {
                 return BETA;
             }
             if (normalized.matches(".*(?:^|[-_.])rc\\d*.*")) {

@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 
 public final class NavigatorAdminCommand implements SimpleCommand {
 
-    private static final List<String> ROOT_SUBCOMMANDS = List.of("reload", "status", "health", "bridge", "redis", "version", "updatecheck", "debug", "drain", "undrain", "maintenance", "server", "servers", "config", "menu", "affinity", "setup", "motd", "help");
+    private static final List<String> ROOT_SUBCOMMANDS = List.of("reload", "status", "health", "doctor", "bridge", "redis", "version", "updatecheck", "debug", "drain", "undrain", "maintenance", "server", "servers", "config", "menu", "affinity", "setup", "motd", "help");
     private static final List<String> DEBUG_TYPES = List.of("player", "server");
     private static final List<String> DRAIN_SUBCOMMANDS = List.of("status");
 
@@ -72,6 +72,7 @@ public final class NavigatorAdminCommand implements SimpleCommand {
             case "reload" -> reload(invocation.source());
             case "status" -> invocation.source().sendMessage(plugin.buildStatusComponent());
             case "health" -> invocation.source().sendMessage(plugin.buildHealthComponent());
+            case "doctor" -> invocation.source().sendMessage(plugin.buildDoctorComponent());
             case "bridge" -> bridge(invocation.source(), arguments);
             case "redis" -> redis(invocation.source(), arguments);
             case "version" -> invocation.source().sendMessage(plugin.buildVersionComponent());

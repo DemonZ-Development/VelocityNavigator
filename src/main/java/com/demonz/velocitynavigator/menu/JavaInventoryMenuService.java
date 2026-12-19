@@ -59,9 +59,12 @@ public final class JavaInventoryMenuService {
                     Map.of("reason", config.language().text("reasons.no_online_lobbies"), "player", player.getUsername()), player));
             return true;
         }
-        List<MenuServerInfo> all = MenuServerInfoResolver.resolve(plugin, config, candidates, decision.onlineCandidates());
         JavaUiMode mode = JavaUiMode.parse(config.routing().javaMenuType().configValue());
         boolean dialog = allowDialog && plugin.uiService().canDialog(player, mode);
+        if (!dialog && !plugin.uiService().hasBridge(player)) {
+            return false;
+        }
+        List<MenuServerInfo> all = MenuServerInfoResolver.resolve(plugin, config, candidates, decision.onlineCandidates());
         int pageSize = dialog ? 18 : gui.serverPageSize();
         int totalPages = Math.max(1, (all.size() + pageSize - 1) / pageSize);
         int page = Math.max(0, Math.min(requestedPage, totalPages - 1));

@@ -31,14 +31,31 @@ public final class ProxyUiService {
     private final VelocityNavigator plugin;
     private final Map<UUID, Capability> capabilities = new ConcurrentHashMap<>();
     private final Map<UUID, Handler> handlers = new ConcurrentHashMap<>();
+    private final Set<UUID> bridgeFallbackHinted = ConcurrentHashMap.newKeySet();
     private final UiSessionRegistry sessions = new UiSessionRegistry();
 
     public ProxyUiService(VelocityNavigator plugin) { this.plugin = plugin; }
 
     public void clear(Player player) {
+        clearServerState(player);
+        bridgeFallbackHinted.remove(player.getUniqueId());
+    }
+
+    public void clearServerState(Player player) {
         capabilities.remove(player.getUniqueId());
         handlers.remove(player.getUniqueId());
         sessions.clear(player.getUniqueId());
+    }
+
+    public boolean hasBridge(Player player) {
+        if (player == null) {
+            return false;
+        }
+        return capability(player) != null || plugin.hasBackendBridge(player);
+    }
+
+    public boolean markBridgeFallbackHintShown(Player player) {
+        return player != null && bridgeFallbackHinted.add(player.getUniqueId());
     }
 
     public int protocol(Player player) {
@@ -53,7 +70,7 @@ public final class ProxyUiService {
     private Capability capability(Player player) {
         Capability capability = capabilities.get(player.getUniqueId());
         return capability != null && player.getCurrentServer().map(connection ->
-                connection.getServerInfo().getName().equals(capability.backend())).orElse(false) ? capability : null;
+                connection.getServerInfo().getName().equalsIgnoreCase(capability.backend())).orElse(false) ? capability : null;
     }
 
     public boolean show(Player player, String title, String body, List<UiBridgeProtocol.Button> buttons,

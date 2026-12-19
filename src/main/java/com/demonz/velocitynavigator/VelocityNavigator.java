@@ -67,7 +67,7 @@ import com.demonz.velocitynavigator.storage.*;
 import com.demonz.velocitynavigator.util.CooldownService;
 import com.demonz.velocitynavigator.util.FirstRunHandler;
 import com.demonz.velocitynavigator.util.ManagedServerService;
-import com.demonz.velocitynavigator.util.ProxyHalloweenEasterEgg;
+import com.demonz.velocitynavigator.util.ProxySeasonalFestivals;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.Command;
 import com.velocitypowered.api.command.CommandManager;
@@ -124,7 +124,7 @@ import java.util.stream.Collectors;
 @Plugin(
         id = "velocitynavigator",
         name = "VelocityNavigator",
-        version = "4.6.0",
+        version = "4.6.1",
         description = "Lobby routing and load balancing for Velocity proxies.",
         authors = {"DemonZDevelopment"},
         dependencies = {
@@ -188,7 +188,7 @@ public final class VelocityNavigator implements NavigatorAPI {
     private ScheduledTask purgeTask;
     private ScheduledTask startupUpdateTask;
     private ScheduledTask affinitySaveTask;
-    private ProxyHalloweenEasterEgg halloweenEasterEgg;
+    private ProxySeasonalFestivals seasonalFestivals;
 
     @Inject
     public VelocityNavigator(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory, Metrics.Factory metricsFactory) {
@@ -267,11 +267,10 @@ public final class VelocityNavigator implements NavigatorAPI {
 
             long startupMillis = System.currentTimeMillis() - startedAt;
             logger.info("VelocityNavigator v{} enabled in {}ms.", pluginVersion, startupMillis);
-            logger.info("[VelocityNavigator] We would love to hear your feedback! Join our Discord: https://discord.com/invite/GYsTt96ypf");
-            if (halloweenEasterEgg == null) {
-                halloweenEasterEgg = new ProxyHalloweenEasterEgg(this, server, logger);
+            if (seasonalFestivals == null) {
+                seasonalFestivals = new ProxySeasonalFestivals(this, server, logger);
             }
-            halloweenEasterEgg.start();
+            seasonalFestivals.start();
         } catch (IOException exception) {
             logger.error("VelocityNavigator could not start because navigator.toml could not be loaded.", exception);
         } catch (Exception exception) {
@@ -281,8 +280,8 @@ public final class VelocityNavigator implements NavigatorAPI {
 
     @Subscribe
     public void onProxyShutdown(ProxyShutdownEvent event) {
-        if (halloweenEasterEgg != null) {
-            halloweenEasterEgg.stop();
+        if (seasonalFestivals != null) {
+            seasonalFestivals.stop();
         }
         NavigatorAPIProvider.clear();
         server.getChannelRegistrar().unregister(JavaInventoryMenuService.CHANNEL);
@@ -331,7 +330,7 @@ public final class VelocityNavigator implements NavigatorAPI {
 
     @Subscribe
     public void onServerConnected(ServerConnectedEvent event) {
-        uiService.clear(event.getPlayer());
+        uiService.clearServerState(event.getPlayer());
         if (isServerInMaintenance(event.getServer().getServerInfo().getName())) {
             if (isGlobalMaintenance()) {
                 disconnectForServerMaintenance(event.getPlayer(), maintenanceService.globalReason());
@@ -728,6 +727,9 @@ public final class VelocityNavigator implements NavigatorAPI {
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
         playerJoins.incrementAndGet();
+        if (seasonalFestivals != null) {
+            seasonalFestivals.onPlayerJoin(event.getPlayer());
+        }
         if (config == null || updateChecker == null || !config.notifyAdminsOnJoin() || !config.updateChecker().notifyAdmins() || config.updateChecker().silent()) {
             return;
         }
@@ -1136,6 +1138,101 @@ public final class VelocityNavigator implements NavigatorAPI {
         return session.token().equals(token);
     }
 
+    public boolean hasBackendBridge(String serverName) {
+        return serverName != null && !serverName.isBlank()
+                && backendBridges.containsKey(serverName.toLowerCase(Locale.ROOT));
+    }
+
+    public boolean hasBackendBridge(Player player) {
+        if (player == null || player.getCurrentServer() == null) {
+            return false;
+        }
+        return player.getCurrentServer()
+                .map(connection -> connection.getServerInfo() != null
+                        && hasBackendBridge(connection.getServerInfo().getName()))
+                .orElse(false);
+    }
+
+    public Optional<String> backendBridgeVersion(String serverName) {
+        if (serverName == null || serverName.isBlank()) {
+            return Optional.empty();
+        }
+        BridgeStatus status = backendBridges.get(serverName.toLowerCase(Locale.ROOT));
+        return status == null ? Optional.empty() : Optional.ofNullable(status.version());
+    }
+
+    public Component buildDoctorComponent() {
+        StringBuilder output = new StringBuilder(
+                "<gradient:#8EF7FF:#D9F7FF><bold>VelocityNavigator Doctor</bold></gradient>\n");
+        if (config == null) {
+            output.append("<red>Configuration is not loaded yet.</red>");
+            return MessageFormatter.render(output.toString());
+        }
+        List<String> registered = registeredServerNames();
+        Set<String> configured = configuredLobbyServerNames(config);
+        List<String> missing = configured.stream()
+                .filter(name -> registered.stream().noneMatch(name::equalsIgnoreCase))
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+        output.append("<gray>Proxy version:</gray> <white>v").append(pluginVersion).append("</white>\n");
+        output.append("<gray>Routing mode:</gray> <white>").append(config.routing().selectionMode().configValue()).append("</white>");
+        output.append("  <gray>Selector:</gray> <white>").append(config.routing().javaMenuType().configValue()).append("</white>");
+        output.append("  <gray>fallback_to_chat:</gray> <white>").append(config.routing().inventoryMenu().fallbackToChat()).append("</white>\n");
+        output.append("<gray>Configured lobbies:</gray> <white>")
+                .append(configured.isEmpty() ? "none" : String.join(", ", configured)).append("</white>\n");
+        output.append("<gray>Registered in velocity.toml:</gray> <white>")
+                .append(registered.isEmpty() ? "none" : String.join(", ", registered)).append("</white>\n");
+        if (!missing.isEmpty()) {
+            output.append("<red>Missing from velocity.toml: ").append(String.join(", ", missing))
+                    .append(" — lobby names must match velocity.toml exactly.</red>\n");
+        }
+        boolean chatMode = config.routing().javaMenuType() == Config.JavaMenuType.CHAT;
+        boolean fallbackToChat = config.routing().inventoryMenu().fallbackToChat();
+        boolean anyBridge = false;
+        if (configured.isEmpty()) {
+            output.append("<yellow>No lobby servers are configured in navigator.toml.</yellow>");
+            return MessageFormatter.render(output.toString());
+        }
+        for (String name : configured) {
+            Optional<String> version = backendBridgeVersion(name);
+            if (version.isPresent()) {
+                anyBridge = true;
+                output.append("<green>✓</green> <white>").append(name).append("</white> <gray>bridge v")
+                        .append(version.get()).append(" detected — chest/dialog selector available</gray>\n");
+            } else if (chatMode) {
+                output.append("<aqua>i</aqua> <white>").append(name).append("</white> <gray>no backend bridge detected — not needed while selector is chat</gray>\n");
+            } else if (fallbackToChat) {
+                output.append("<yellow>!</yellow> <white>").append(name).append("</white> <gray>no backend bridge detected — install the same JAR in that backend's plugins/ folder for the chest/dialog selector; /lobby menu uses the chat selector there</gray>\n");
+            } else {
+                output.append("<red>✗</red> <white>").append(name).append("</white> <gray>no backend bridge detected and fallback_to_chat is false — /lobby menu will fail there until the same JAR is installed or fallback_to_chat = true</gray>\n");
+            }
+        }
+        if (!anyBridge) {
+            if (chatMode) {
+                output.append("<green>OK — selector mode is chat, so /lobby menu works without a backend bridge.</green>");
+            } else if (fallbackToChat) {
+                output.append("<yellow>Proxy-only selector: /lobby menu will show the chat selector until a backend bridge is detected.</yellow>");
+            } else {
+                output.append("<red>Action required: install the backend JAR on each lobby or set routing.java_menu.fallback_to_chat = true.</red>");
+            }
+        } else if (missing.isEmpty()) {
+            output.append("<green>OK — no configuration problems detected by doctor.</green>");
+        }
+        return MessageFormatter.render(output.toString());
+    }
+
+    private List<String> registeredServerNames() {
+        if (server == null || server.getAllServers() == null) {
+            return List.of();
+        }
+        return server.getAllServers().stream()
+                .filter(Objects::nonNull)
+                .map(registered -> registered.getServerInfo() == null ? null : registered.getServerInfo().getName())
+                .filter(Objects::nonNull)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+    }
+
     public Component buildBridgeStatusComponent() {
         StringBuilder output = new StringBuilder("<gradient:#8EF7FF:#D9F7FF><bold>Backend GUI Bridge Status</bold></gradient>\n");
         if (server.getAllServers().isEmpty()) {
@@ -1239,6 +1336,7 @@ public final class VelocityNavigator implements NavigatorAPI {
                 <aqua>/vn reload</aqua> <gray>Reload all configuration</gray>
                 <aqua>/vn status</aqua> <gray>Runtime and connections</gray>
                 <aqua>/vn health</aqua> <gray>Network health</gray>
+                <aqua>/vn doctor</aqua> <gray>Diagnose /lobby menu and backend bridge setup</gray>
                 <aqua>/vn maintenance global <on|off> [reason]</aqua>
                 <gray>  Network-wide maintenance</gray>
                 <aqua>/vn maintenance <server> <on|off> [reason]</aqua>

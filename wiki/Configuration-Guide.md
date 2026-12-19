@@ -143,7 +143,7 @@ Chat selector header, entry, and tooltip text now live under `[menus.chat]` in `
 
 ### Java selector setup
 
-1. Put `VelocityNavigator-4.6.0.jar` in the Velocity proxy's `plugins/` directory.
+1. Put `VelocityNavigator-4.6.1.jar` in the Velocity proxy's `plugins/` directory.
 2. Put the same JAR in every backend Paper/Spigot server's `plugins/` directory.
 3. Set `routing.use_menu_for_lobby = true`.
 4. Set `routing.java_menu.type = "auto"` (or `"dialog"` / `"inventory"`) and run `/vn reload`.
@@ -154,7 +154,7 @@ Use `/vn bridge status` after a player has joined each backend to confirm its br
 
 ## `gui.toml`
 
-VelocityNavigator 4.6.0 uses `config_version = 3` for this menu-only file. The main `navigator.toml` schema is version 9.
+VelocityNavigator 4.6.1 uses `config_version = 3` for this menu-only file. The main `navigator.toml` schema is version 9.
 
 ```toml
 config_version = 3
@@ -634,7 +634,7 @@ Keep the listener on loopback when possible. The browser address may be your pro
 ## Full Example Config
 
 ```toml
-# VelocityNavigator v4.6.0 Configuration
+# VelocityNavigator v4.6.1 Configuration
 # https://github.com/DemonZ-Development/VelocityNavigator/wiki
 
 notify_on_startup = true

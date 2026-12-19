@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -16,6 +18,17 @@ public final class DemonzClient {
     public static final String DOWNLOAD_URL = "https://demonz.org/api/projects/download/velocitynavigator";
 
     private DemonzClient() {
+    }
+
+    public static String updatesUrl(String currentVersion, String platform, String channel) {
+        return UPDATES_URL
+                + "?current_version=" + encode(currentVersion)
+                + "&platform=" + encode(platform)
+                + "&channel=" + encode(channel);
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
     }
 
     public enum VersionType {

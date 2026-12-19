@@ -28,6 +28,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -76,7 +77,9 @@ public final class LobbyCommand implements SimpleCommand {
             return;
         }
 
-        if (!hasBypassCooldown(player)) {
+        boolean menuRequest = isMenuRequest(args, config);
+        boolean cooldownApplied = false;
+        if (!menuRequest && !hasBypassCooldown(player)) {
             OptionalLong secondsRemaining = plugin.cooldowns().secondsRemaining(player.getUniqueId());
             if (secondsRemaining.isPresent()) {
                 player.sendMessage(MessageFormatter.render(config.messages().cooldown(), Map.of("time", String.valueOf(secondsRemaining.getAsLong())), player));
@@ -84,12 +87,18 @@ public final class LobbyCommand implements SimpleCommand {
             }
         }
 
-        plugin.cooldowns().apply(player.getUniqueId(), config.commands().cooldownSeconds());
+        if (!menuRequest) {
+            plugin.cooldowns().apply(player.getUniqueId(), config.commands().cooldownSeconds());
+            cooldownApplied = true;
+        }
 
+        boolean applied = cooldownApplied;
         plugin.previewRoute(player)
-                .thenAccept(decision -> handleDecision(player, config, decision, args))
+                .thenAccept(decision -> handleDecision(player, config, decision, args, applied))
                 .exceptionally(throwable -> {
-                    plugin.cooldowns().clear(player.getUniqueId());
+                    if (applied) {
+                        plugin.cooldowns().clear(player.getUniqueId());
+                    }
                     player.sendMessage(MessageFormatter.render(config.language().text("messages.route_unavailable"), player));
                     plugin.logger().error("Failed to resolve /lobby for {}", player.getUsername(), throwable);
                     return null;
@@ -108,26 +117,39 @@ public final class LobbyCommand implements SimpleCommand {
                 });
     }
 
-    private void handleDecision(Player player, Config config, RouteDecision decision, String[] args) {
+    static boolean isMenuRequest(String[] args, Config config) {
+        return (args != null && args.length >= 1 && "menu".equalsIgnoreCase(args[0]))
+                || (config != null && config.routing() != null && config.routing().useMenuForLobby());
+    }
+
+    private void clearCooldown(Player player, boolean cooldownApplied) {
+        if (cooldownApplied) {
+            plugin.cooldowns().clear(player.getUniqueId());
+        }
+    }
+
+    private void handleDecision(Player player, Config config, RouteDecision decision, String[] args, boolean cooldownApplied) {
         if (plugin.bedrockHandler() != null && plugin.bedrockHandler().isBedrockPlayer(player, config)) {
             if (config.bedrock().useGuiForLobby() && FloodgateIntegration.isAvailable()) {
+                clearCooldown(player, cooldownApplied);
                 BedrockFormService.showLobbySelectionForm(player, plugin, decision);
                 return;
             }
         }
 
-        boolean forceMenu = args.length >= 1 && "menu".equalsIgnoreCase(args[0]);
-        if (forceMenu || config.routing().useMenuForLobby()) {
+        if (isMenuRequest(args, config)) {
             if (config.routing().javaMenuType() != Config.JavaMenuType.CHAT) {
                 if (JavaInventoryMenuService.showLobbyMenu(player, plugin, decision)) {
                     return;
                 }
                 if (config.routing().inventoryMenu().fallbackToChat()) {
-                    player.sendMessage(MessageFormatter.render(
-                            config.language().text("menus.inventory.bridge_unavailable"), player));
+                    if (plugin.uiService().markBridgeFallbackHintShown(player)) {
+                        player.sendMessage(MessageFormatter.render(
+                                config.language().text("menus.inventory.bridge_unavailable"), player));
+                    }
                     JavaMenuService.showLobbyMenu(player, plugin, decision);
                 } else {
-                    plugin.cooldowns().clear(player.getUniqueId());
+                    clearCooldown(player, cooldownApplied);
                     player.sendMessage(MessageFormatter.render(
                             config.language().text("menus.inventory.bridge_required"), player));
                 }
@@ -166,7 +188,7 @@ public final class LobbyCommand implements SimpleCommand {
                 }
             }
 
-            plugin.cooldowns().clear(player.getUniqueId());
+            clearCooldown(player, cooldownApplied);
             String noLobbyMsg = config.messages().noLobbyFound();
             if (config.lobbyFallback() != null && "disconnect".equalsIgnoreCase(config.lobbyFallback().noServerStrategy())) {
                 noLobbyMsg = config.lobbyFallback().noServerMessage();
@@ -188,7 +210,7 @@ public final class LobbyCommand implements SimpleCommand {
                 .map(current -> current.getServerInfo().getName().equalsIgnoreCase(targetName))
                 .orElse(false);
         if (sameServer && !config.commands().reconnectIfSameServer()) {
-            plugin.cooldowns().clear(player.getUniqueId());
+            clearCooldown(player, cooldownApplied);
             player.sendMessage(MessageFormatter.render(config.messages().alreadyConnected(),
                     Map.of("server", targetName, "player", player.getUsername()), player));
             return;
@@ -196,7 +218,7 @@ public final class LobbyCommand implements SimpleCommand {
 
         Optional<RegisteredServer> target = plugin.server().getServer(targetName);
         if (target.isEmpty()) {
-            plugin.cooldowns().clear(player.getUniqueId());
+            clearCooldown(player, cooldownApplied);
             player.sendMessage(MessageFormatter.render(config.messages().noLobbyFound(),
                     Map.of("reason", config.language().text("reasons.selection_unregistered"), "player", player.getUsername()), player));
             return;
@@ -234,6 +256,29 @@ public final class LobbyCommand implements SimpleCommand {
         return plugin.server().getServer(serverName)
                 .map(server -> server.getPlayersConnected().size())
                 .orElse(Integer.MAX_VALUE);
+    }
+
+    @Override
+    public List<String> suggest(Invocation invocation) {
+        String[] args = invocation.arguments() == null ? new String[0] : invocation.arguments();
+        if (args.length <= 1) {
+            String partial = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+            return List.of("menu").stream()
+                    .filter(value -> value.startsWith(partial))
+                    .toList();
+        }
+        if (args.length == 2 && "connect".equalsIgnoreCase(args[0])) {
+            String partial = args[1].toLowerCase(Locale.ROOT);
+            Config config = plugin.config();
+            if (config == null || config.routing() == null) {
+                return List.of();
+            }
+            return config.routing().defaultLobbies().stream()
+                    .map(Config.LobbyEntry::server)
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(partial))
+                    .toList();
+        }
+        return List.of();
     }
 
     @Override
