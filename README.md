@@ -76,9 +76,9 @@ Copy the same jar onto Paper, Spigot or Folia and you get:
 
 **Placeholders.** `%velocitynavigator_lobby%`, `%velocitynavigator_party_leader%`, `%velocitynavigator_party_size%`, `%velocitynavigator_server_status_<server>%`, `%velocitynavigator_queue_position%`.
 
-## Optional systems
+## Built-in and optional systems
 
-Everything below is disabled until you enable it.
+Parties and capacity queues are enabled by default and can be turned off in config. Redis sync, authentication, geo-routing, the web dashboard, and Prometheus metrics are off by default.
 
 **Queue.** When every routable lobby is full, players wait in a holding server instead of being turned away. Position and estimated wait show on the actionbar and title. `velocitynavigator.queue.priority` lets VIPs and staff skip.
 
